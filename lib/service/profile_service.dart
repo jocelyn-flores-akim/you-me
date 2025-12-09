@@ -1,21 +1,21 @@
 import 'dart:typed_data';
 
-import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_database/firebase_database.dart';
 import 'package:firebase_storage/firebase_storage.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:you/models/app_user.dart';
 
 class ProfileService {
-  final FirebaseFirestore _firestore = FirebaseFirestore.instance;
+  final FirebaseDatabase _db = FirebaseDatabase.instance;
   final FirebaseStorage _storage = FirebaseStorage.instance;
   final ImagePicker _picker = ImagePicker();
 
-  // get user data as AppUser
+  // get user data as AppUser from RTDB
   Future<AppUser?> getUser(String uid) async {
-    final doc = await _firestore.collection('Users').doc(uid).get();
-    if (!doc.exists) return null;
-    final data = doc.data()!;
-    return AppUser.fromMap(Map<String, dynamic>.from(data));
+    final snap = await _db.ref('Users/$uid').get();
+    if (!snap.exists || snap.value == null) return null;
+    final data = Map<String, dynamic>.from(snap.value as Map);
+    return AppUser.fromMap(data);
   }
 
   // update display name and optional photoUrl
@@ -24,7 +24,7 @@ class ProfileService {
     if (displayName != null) data['displayName'] = displayName;
     if (photoUrl != null) data['photoUrl'] = photoUrl;
     if (data.isEmpty) return;
-    await _firestore.collection('Users').doc(uid).set(data, SetOptions(merge: true));
+    await _db.ref('Users/$uid').update(data);
   }
 
   // pick image and upload to Firebase Storage, returns download URL

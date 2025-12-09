@@ -1,11 +1,12 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
-
 class Message {
   final String senderID;
   final String senderEmail;
   final String receiverID;
   final String message;
-  final Timestamp timestamp;
+  final int timestamp; // millisecondsSinceEpoch
+  final String? attachmentUrl;
+  final String? attachmentType; // image, video, audio, file
+  final String? attachmentName;
 
   Message({
     required this.senderID,
@@ -13,16 +14,22 @@ class Message {
     required this.receiverID,
     required this.message,
     required this.timestamp,
+    this.attachmentUrl,
+    this.attachmentType,
+    this.attachmentName,
   });
 
-// convertir les fichier texte en json grace a map
-  Map<String, dynamic> toMap()  {
-    return{
-      'senderID':senderID,
-      'senderEmail':receiverID,
+  // Convert to map for Realtime Database
+  Map<String, dynamic> toMap() {
+    return {
+      'senderID': senderID,
+      'senderEmail': senderEmail,
       'receiverID': receiverID,
       'message': message,
       'timestamp': timestamp,
+      'attachmentUrl': attachmentUrl,
+      'attachmentType': attachmentType,
+      'attachmentName': attachmentName,
     };
   }
 }

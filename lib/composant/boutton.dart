@@ -15,7 +15,7 @@ class Boutton extends StatelessWidget {
           borderRadius: BorderRadius.circular(8),
         ),
         padding: EdgeInsets.all(15) ,
-        margin: EdgeInsets.fromLTRB(125,5,125,4),
+        margin: EdgeInsets.fromLTRB(55,5,55,4),
         child: Center(
           child:Text(text, style: TextStyle(color: Theme.of(context).colorScheme.secondary),)
         )

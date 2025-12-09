@@ -14,9 +14,9 @@ class AppUser {
   };
 
   static AppUser fromMap(Map<String, dynamic> m) => AppUser(
-    uid: m['uid'],
-    email: m['email'],
-    displayName: m['displayName'],
-    photoUrl: m['photoUrl'],
+    uid: (m['uid'] as String?) ?? '',
+    email: (m['email'] as String?) ?? '',
+    displayName: m['displayName'] as String?,
+    photoUrl: m['photoUrl'] as String?,
   );
 }

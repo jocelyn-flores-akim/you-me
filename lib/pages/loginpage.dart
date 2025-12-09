@@ -3,30 +3,48 @@ import 'package:you/service/auth/auth_service.dart';
 import 'package:you/composant/boutton.dart';
 import 'package:you/composant/champ.dart';
 
-class Loginpage extends StatelessWidget {
+class Loginpage extends StatefulWidget {
   final void Function()? onTap;
 
   const Loginpage({super.key, required this.onTap});
 
-  // Méthode statique pour la connexion (on passe tout ce qu'il faut)
-  static Future<void> _login(
-    BuildContext context,
-    TextEditingController emailController,
-    TextEditingController passwordController,
-  ) async {
+  @override
+  State<Loginpage> createState() => _LoginpageState();
+}
+
+class _LoginpageState extends State<Loginpage> {
+  final TextEditingController _emailController = TextEditingController();
+  final TextEditingController _passwordController = TextEditingController();
+  final FocusNode _focusNode = FocusNode();
+  bool _isLoading = false;
+
+  Future<void> _login() async {
+    if (_isLoading) return;
+
+    final email = _emailController.text.trim();
+    final password = _passwordController.text;
+
+    if (email.isEmpty || password.isEmpty) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: const Text('Veuillez remplir tous les champs'),
+          backgroundColor: Theme.of(context).colorScheme.error,
+        ),
+      );
+      return;
+    }
+
+    setState(() {
+      _isLoading = true;
+    });
+
     final authService = AuthService();
 
     try {
-      await authService.signInWithEmailPassword(
-        emailController.text.trim(),
-        passwordController.text,
-      );
-
-      // Connexion réussie → tu peux naviguer ou rien faire (selon ton flow)
-      // Navigator.pushReplacementNamed(context, '/home');
+      await authService.signInWithEmailPassword(email, password);
     } catch (e) {
-      // Le context est toujours valide ici car showDialog est synchro
-      if (!context.mounted) return;
+      if (!mounted) return;
 
       showDialog(
         context: context,
@@ -45,17 +63,25 @@ class Loginpage extends StatelessWidget {
           ],
         ),
       );
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
     }
   }
 
   @override
-  Widget build(BuildContext context) {
-    // On crée les controllers ici (ils seront disposés automatiquement par Flutter)
-    final emailController = TextEditingController();
-    final passwordController = TextEditingController();
-    final focusNode = FocusNode();
+  void dispose() {
+    _emailController.dispose();
+    _passwordController.dispose();
+    _focusNode.dispose();
+    super.dispose();
+  }
 
-    // Nettoyage automatique quand la page est retirée
+  @override
+  Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Theme.of(context).colorScheme.surface,
       body: SafeArea(
@@ -68,25 +94,31 @@ class Loginpage extends StatelessWidget {
                 // Logo
                 Icon(
                   Icons.android,
-                  size: 100,
-                  color: Theme.of(context).colorScheme.inversePrimary,
-                   shadows: ([
-            Shadow(
-              blurRadius: 2.0,
-              color: Colors.deepPurple,
-              offset: Offset(2.0, 2.0),
-            ),
-          ]
-        ),
+                  size: 150,
+                  color: Theme.of(context).colorScheme.primary,
+                  shadows: [
+                    Shadow(
+                      blurRadius: 2.0,
+                      color: Colors.black,
+                      offset: Offset(2.0, 2.0),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 55),
+                const SizedBox(height: 25),
 
                 // Messages
                 Text(
                   "HELLO AGAIN !",
                   style: TextStyle(
                     fontFamily: 'bebasneue',
-                    color: Theme.of(context).colorScheme.inversePrimary,
+                    color: Theme.of(context).colorScheme.surface,
+                    shadows: [
+                      Shadow(
+                        blurRadius: 2.0,
+                        color: Colors.black,
+                        offset: Offset(2.0, 2.0),
+                      ),
+                    ],
                     fontSize: 36,
                     fontWeight: FontWeight.bold,
                   ),
@@ -105,22 +137,22 @@ class Loginpage extends StatelessWidget {
                 Champ(
                   hintText: "Email",
                   obscureText: false,
-                  controller: emailController,
-                  focusNode: focusNode,
+                  controller: _emailController,
+                  focusNode: _focusNode,
                 ),
                 const SizedBox(height: 10),
                 Champ(
                   hintText: "Password",
                   obscureText: true,
-                  controller: passwordController,
-                  focusNode: focusNode,
+                  controller: _passwordController,
+                  focusNode: _focusNode,
                 ),
                 const SizedBox(height: 20),
 
                 // Bouton Login
                 Boutton(
-                  text: "Login",
-                  onTap: () => _login(context, emailController, passwordController),
+                  text: _isLoading ? "Chargement..." : "Login",
+                  onTap: _isLoading ? null : _login,
                 ),
                 const SizedBox(height: 30),
 
@@ -134,7 +166,7 @@ class Loginpage extends StatelessWidget {
                     ),
                     const SizedBox(width: 6),
                     GestureDetector(
-                      onTap: onTap,
+                      onTap: widget.onTap,
                       child: Text(
                         "Inscrivez-vous",
                         style: TextStyle(

@@ -3,35 +3,92 @@ import 'package:you/service/auth/auth_service.dart';
 import 'package:you/composant/boutton.dart';
 import 'package:you/composant/champ.dart';
 
-class Register extends StatelessWidget {
-   final TextEditingController _emailController = TextEditingController();
-  final TextEditingController _passwordController = TextEditingController();
-  final TextEditingController _confpaController = TextEditingController();
-
+class Register extends StatefulWidget {
   // clique pour connexion
   final void Function()? onTap;
-   Register({super.key, required this.onTap});
+  const Register({super.key, required this.onTap});
 
-   void register(BuildContext context) {
-    // get authh service 
-    final _auth = AuthService();
+  @override
+  State<Register> createState() => _RegisterState();
+}
+
+class _RegisterState extends State<Register> {
+  final TextEditingController _emailController = TextEditingController();
+  final TextEditingController _passwordController = TextEditingController();
+  final TextEditingController _confpaController = TextEditingController();
+  final FocusNode myFocusNode = FocusNode();
+  bool _isLoading = false;
+
+  Future<void> register(BuildContext context) async {
+    if (_isLoading) return;
+
+    final email = _emailController.text.trim();
+    final password = _passwordController.text;
+    final confirm = _confpaController.text;
+
+    if (email.isEmpty || password.isEmpty || confirm.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: const Text('Veuillez remplir tous les champs'),
+          backgroundColor: Theme.of(context).colorScheme.error,
+        ),
+      );
+      return;
+    }
+
+    if (password.length < 6) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: const Text('Le mot de passe doit contenir au moins 6 caractères'),
+          backgroundColor: Theme.of(context).colorScheme.error,
+        ),
+      );
+      return;
+    }
 
     // passwords match-> create user
-    if (_passwordController.text == _confpaController.text) {
-      try {
-        _auth.signUpWithEmailPassword(_emailController.text, _confpaController.text);
-      } catch (e) {
-        showDialog(context: context,
-       builder: (context) => AlertDialog(title: Text(e.toString()),),);
+    if (password != confirm) {
+      showDialog(
+        context: context,
+        builder: (context) => const AlertDialog(
+          title: Text("Belelou t'as loupé 😈"),
+        ),
+      );
+      return;
+    }
+
+    setState(() {
+      _isLoading = true;
+    });
+
+    final auth = AuthService();
+
+    try {
+      await auth.signUpWithEmailPassword(email, password);
+    } catch (e) {
+      showDialog(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: Text(e.toString()),
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
       }
     }
-    //passwords dont match -> show error to user to fix
-    else{
-       showDialog(context: context,
-       builder: (context) => AlertDialog(title: Text("Belelou t'as loupé 😈"),),);
-    }
-   }
-     FocusNode myFocusNode = FocusNode();
+  }
+
+  @override
+  void dispose() {
+    _emailController.dispose();
+    _passwordController.dispose();
+    _confpaController.dispose();
+    myFocusNode.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -42,22 +99,29 @@ class Register extends StatelessWidget {
         // logo
         // logo
         Icon(Icons.android,
-        size: 100,
-        color: Theme.of(context).colorScheme.inversePrimary,
+        size: 150,
+        color: Theme.of(context).colorScheme.primary,
         shadows: ([
             Shadow(
               blurRadius: 2.0,
-              color: Colors.deepPurple,
+              color: Colors.black,
               offset: Offset(2.0, 2.0),
             ),
           ]
         ),
         ),
-                 const SizedBox(height: 55,),
+                 const SizedBox(height: 25,),
          //bienvenue message retour
         Text("HELLO AMIDJIN !", style:  TextStyle( 
           fontFamily: 'bebasneue',
-          color: Theme.of(context).colorScheme.inversePrimary,
+          color: Theme.of(context).colorScheme.surface,
+          shadows: ([
+            Shadow(
+              blurRadius: 2.0,
+              color: Colors.black,
+              offset: Offset(2.0, 2.0),
+            )
+          ]),
           fontSize: 36,
           fontWeight: FontWeight.bold,
           ),),
@@ -98,8 +162,8 @@ class Register extends StatelessWidget {
         const SizedBox(height: 15,),
       //login button
       Boutton(
-        text: "Inscription",
-        onTap: () => register(context),
+        text: _isLoading ? "Chargement..." : "Inscription",
+        onTap: _isLoading ? null : () => register(context),
       ),
       const SizedBox(height: 20,),
       // register now
@@ -110,7 +174,7 @@ class Register extends StatelessWidget {
           style: TextStyle(color: Theme.of(context).colorScheme.inversePrimary),
           ),
           GestureDetector(
-            onTap: onTap,
+            onTap: widget.onTap,
             child: Text("Connectez vous",
             style: TextStyle(
               fontWeight: FontWeight.bold,
